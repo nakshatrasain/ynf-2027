@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kite links</title>
+<meta name="claude:search" content="Private link maker for the Your Next Filter 2027 New Year game. Type or paste names, add a sender and a personal note, and copy or send each person's link on WhatsApp.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+main{max-width:1040px;margin:auto;padding:var(--s8) var(--s4) 64px;display:grid;gap:var(--s8)}
+h1{font-size:var(--t-xl)} header p{margin-top:var(--s2);color:var(--muted);max-width:56ch}
+.cols{display:grid;gap:var(--s8);grid-template-columns:minmax(0,1fr)}
+form{display:grid;gap:var(--s4);align-content:start}
+#names{min-height:200px;line-height:1.6}
+.hint{font-size:var(--t-s);color:var(--muted);margin-top:var(--s1)}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;gap:var(--s2);padding:var(--s4) 0;border-top:1px solid var(--line)}
+li b{font:400 var(--t-l)/1.2 var(--display);overflow-wrap:anywhere}
+li .note{font-size:var(--t-s);color:var(--muted);overflow-wrap:anywhere}
+li .btn{min-height:44px;padding:0 var(--s4);font-size:15px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);margin-bottom:var(--s3)} h2{font-size:28px}
+.sent b::after{content:" · opened";font:400 var(--t-s) var(--body);color:var(--accent)}
+@media(min-width:860px){.cols{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}li{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Whose kite is next?</h1>
+    <p>One name per line and everyone gets their own link. Add a personal note after a bar, and it shows once they cross midnight.</p>
+  </header>
+  <div class="cols">
+    <form id="form" autocomplete="off">
+      <div><label for="names">Names</label>
+        <textarea id="names" placeholder="Rahul&#10;Priya &amp; Arjun&#10;Meera | That Udaipur shoot was my favourite day of 2026."></textarea>
+        <p class="hint" id="limits">Names up to 32 characters, notes up to 180.</p></div>
+      <div><label for="from">Signed by</label><input id="from" maxlength="32" placeholder="Leave empty for Team YNF, Jaipur"></div>
+      <div><label for="all">Note for everyone without their own</label><input id="all" maxlength="180" placeholder="Leave empty for the default wish"></div>
+    </form>
+    <section>
+      <div class="top"><h2 id="count">Links</h2><button class="btn" id="copy-all" type="button" disabled>Copy all</button></div>
+      <ul id="list"></ul>
+      <p class="hint" id="empty">Your links appear here as you type. Names stay in this browser.</p>
+    </section>
+  </div>
+</main>
+<script type="module">
+import { CONFIG } from './js/config.js';
+import { makeLink, baseUrl, whatsapp, copyText, clean, LIMITS } from './js/link.js';
+const $ = i => document.getElementById(i), KEY = 'ynf-2027-links', base = baseUrl(CONFIG.publicUrl), opened = new Set();
+try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k of ['names', 'from', 'all']) if (d[k]) $(k).value = d[k]; } catch {}
+let rows = [];
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
+function draw() {
+  const from = $('from').value, all = $('all').value; let cut = 0;
+  rows = $('names').value.split('\n').map(l => { const i = l.indexOf('|'), raw = i < 0 ? l : l.slice(0, i), own = i < 0 ? '' : l.slice(i + 1);
+    if (Array.from(raw.trim()).length > LIMITS.to || Array.from(own.trim()).length > LIMITS.note) cut++;
+    return { to: clean(raw, LIMITS.to), note: clean(own || all, LIMITS.note) }; }).filter(r => r.to).map(r => ({ ...r, url: makeLink(base, { ...r, from }) }));
+  $('list').replaceChildren(...rows.map(r => {
+    const li = el('li'), who = el('div'), act = el('div', 'row'); who.append(el('b', '', r.to)); if (r.note) who.append(el('div', 'note', r.note));
+    const wa = el('a', 'btn main', 'WhatsApp'); wa.href = whatsapp(r.url, r.to); wa.target = '_blank'; wa.rel = 'noopener'; wa.onclick = () => { opened.add(r.url); li.classList.add('sent'); };
+    const cp = el('button', 'btn', 'Copy'); cp.onclick = async () => { cp.textContent = await copyText(r.url) ? 'Copied' : 'Blocked'; setTimeout(() => { cp.textContent = 'Copy'; }, 1600); };
+    const see = el('a', 'btn', 'Preview'); see.href = r.url; see.target = '_blank'; see.rel = 'noopener';
+    act.append(wa, cp, see); li.append(who, act); li.classList.toggle('sent', opened.has(r.url)); return li;
+  }));
+  $('empty').hidden = !!rows.length; $('copy-all').disabled = !rows.length; $('count').textContent = rows.length ? `${rows.length} link${rows.length > 1 ? 's' : ''}` : 'Links';
+  $('limits').className = cut ? 'error' : 'hint'; $('limits').textContent = cut ? `${cut} line${cut > 1 ? 's are' : ' is'} too long and got trimmed. Names fit 32 characters, notes 180.` : 'Names up to 32 characters, notes up to 180.';
+  try { localStorage.setItem(KEY, JSON.stringify({ names: $('names').value, from, all })); } catch {}
+}
+$('form').addEventListener('input', draw); $('form').addEventListener('submit', e => e.preventDefault());
+$('copy-all').onclick = async () => { $('copy-all').textContent = await copyText(rows.map(r => `${r.to}: ${r.url}`).join('\n')) ? 'Copied' : 'Blocked'; setTimeout(() => { $('copy-all').textContent = 'Copy all'; }, 1600); };
+draw();
+</script>
+</body>
+</html>

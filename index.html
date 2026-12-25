@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The last minutes of 2026</title>
+<meta name="claude:search" content="A cinematic 3D New Year flying game from Your Next Filter. Steer a glowing paper kite through twelve scalloped Jaipur gates above the clouds, cross midnight through the zero of a giant golden 2027, see your name in the sky, make a wish and send a personal link to someone.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#041a26">
+<meta name="description" content="A New Year wish you can fly. Your kite is waiting at the edge of 2027.">
+<meta property="og:title" content="Your kite is waiting at the edge of 2027">
+<meta property="og:description" content="Fly it through midnight. A New Year wish from Your Next Filter.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nakshatrasain.github.io/ynf-2027/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 31 16 16 31 1 16z' fill='%23ff5a36'/%3E%3Cpath d='M16 8 24 16 16 24 8 16z' fill='%23ffc24d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/game.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="stage" role="img" aria-label="A paper kite flying over a sea of clouds towards the year 2027"></canvas>
+<div id="flash"></div>
+
+<main>
+  <section class="layer on" id="intro">
+    <div class="head lift">
+      <p class="brand">Your Next Filter</p>
+      <h1 id="hello">Your kite is ready.</h1>
+      <p class="sub">It is 11:47 PM on the last night of 2026. Twelve gates stand between you and the new year.</p>
+    </div>
+    <form id="start" autocomplete="off">
+      <div class="field" id="name-field">
+        <label for="name" class="lift">Your first name</label>
+        <input id="name" maxlength="32" placeholder="Type your name" enterkeyhint="go">
+        <p class="error lift" id="name-error" hidden>Add your name so we can paint it on the kite.</p>
+      </div>
+      <button class="btn main" id="go">Take off</button>
+      <p class="tip lift" id="tip">Drag anywhere to steer. Sound on.</p>
+    </form>
+  </section>
+
+  <section class="layer lift" id="hud" aria-hidden="true">
+    <div id="clock">11:47</div>
+    <div id="kites"></div>
+    <div id="month"><b></b><span></span></div>
+  </section>
+
+  <section class="layer lift" id="year">
+    <h1>Happy New Year</h1>
+    <p id="year-line"></p>
+  </section>
+
+  <section class="layer sheet" id="wish">
+    <form class="panel" id="wish-form" autocomplete="off">
+      <h2>Make a wish for 2027</h2>
+      <div class="field">
+        <label for="wish-text">Tie it to your kite. Only you will see it.</label>
+        <input id="wish-text" maxlength="120" placeholder="This year, I want to…" enterkeyhint="done">
+      </div>
+      <div class="row"><button class="btn main">Let it go</button></div>
+    </form>
+  </section>
+
+  <section class="layer sheet" id="letter">
+    <div class="panel">
+      <h2 id="letter-title"></h2>
+      <p id="note"></p>
+      <p class="sign" id="sign"></p>
+      <p class="fine">Twelve gates were yours. The thirteenth is ours, and everything we have made is behind it.</p>
+      <div class="row">
+        <a class="btn main" id="site" href="https://www.yournextfilter.com" target="_blank" rel="noopener">Enter the 13th gate</a>
+        <button class="btn" id="to-share" type="button">Wish someone</button>
+      </div>
+      <div class="row links">
+        <button class="link" id="save" type="button">Save my sky</button>
+        <button class="link" id="hide" type="button">Just let me look</button>
+        <button class="link" id="again" type="button">Fly again</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="layer sheet" id="share">
+    <form class="panel" id="share-form" autocomplete="off">
+      <h2>Send a kite to someone</h2>
+      <div class="field"><label for="to">Their name</label><input id="to" maxlength="32" placeholder="Who should fly next?"></div>
+      <div class="field"><label for="msg">Your message, if you like</label><input id="msg" maxlength="180" placeholder="They read it after midnight"></div>
+      <div class="field"><label for="out">Their personal link</label><input id="out" readonly placeholder="Add a name to get the link"></div>
+      <div class="row">
+        <a class="btn main" id="wa" target="_blank" rel="noopener">Send on WhatsApp</a>
+        <button class="btn" id="copy" type="button">Copy link</button>
+      </div>
+      <div class="row links"><button class="link" id="back" type="button">Back</button></div>
+    </form>
+  </section>
+
+  <section class="layer sheet" id="look"><button class="btn" id="unhide" type="button" style="background:var(--glass)">Show my message</button></section>
+</main>
+
+<button id="sound" type="button" aria-pressed="false" aria-label="Mute sound">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z"/><path class="wave" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg>
+</button>
+<p class="sr" id="say" aria-live="polite"></p>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
