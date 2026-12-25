@@ -52,7 +52,13 @@ float cloudH(vec2 p){
   return a + b + d;
 }`;
 
-const mat = (o) => new THREE.ShaderMaterial({ ...o, uniforms: { ...shared, ...(o.uniforms || {}) } });
+// Each material finishes its own colour and draws straight to the screen. There are no
+// off-screen buffers on purpose: they are what makes phones and in-app browsers drop WebGL.
+const FINISH = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
+// Added light is mixed on screen, so it gets a gentler curve or it burns out to yellow.
+const FINISH_LIGHT = '\n#include <tonemapping_fragment>\ngl_FragColor.rgb = pow(max(gl_FragColor.rgb, 0.), vec3(.8));\n}';
+const mat = (o) => new THREE.ShaderMaterial({ ...o, uniforms: { ...shared, ...(o.uniforms || {}) },
+  fragmentShader: o.fragmentShader.trimEnd().replace(/\}$/, o.blending === THREE.AdditiveBlending ? FINISH_LIGHT : FINISH) });
 
 export const skyMaterial = () => mat({
   side: THREE.BackSide, depthWrite: false, depthTest: false,
@@ -165,6 +171,15 @@ export const veilMaterial = () => mat({
     float dist = distance(vW, cameraPosition), far = exp(-dist / 170.) * smoothstep(5., 20., dist);   // melts away before the camera reaches it
     gl_FragColor = vec4(mix(${c('#ff9d4d')}, ${c('#ffe3a6')}, w + ring) * a * uPower * far, 1.);
   }`,
+});
+
+// Soft halo of lamplight around a gate.
+export const haloMaterial = () => mat({
+  uniforms: { uLit: { value: .4 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `varying vec2 vP; varying float vD; void main(){ vP = position.xy; vec4 m = modelViewMatrix * vec4(position, 1.); vD = -m.z; gl_Position = projectionMatrix * m; }`,
+  fragmentShader: `uniform float uLit; varying vec2 vP; varying float vD; void main(){
+    vec2 q = vec2(max(abs(vP.x) - 6., 0.), max(abs(vP.y) - 9., 0.)); float g = exp(-length(q) * .3) * (1. - smoothstep(12., 24., length(q)));
+    gl_FragColor = vec4(${c('#ff9a45')} * g * .32 * min(uLit, 1.3) * exp(-vD / 150.) * smoothstep(6., 30., vD), 1.); }`,
 });
 
 // Paper kites. The tail waves in the vertex shader, sunlight glows through the paper.

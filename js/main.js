@@ -1,8 +1,4 @@
 import * as THREE from 'three';
-import { EffectComposer } from '../vendor/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from '../vendor/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from '../vendor/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from '../vendor/addons/postprocessing/OutputPass.js';
 import { CONFIG } from './config.js';
 import { readLink, makeLink, baseUrl, whatsapp, copyText, clean, LIMITS } from './link.js';
 import * as M from './models.js';
@@ -35,29 +31,43 @@ function greet() {
 }
 
 /* ---------- renderer ---------- */
-let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas: $('stage'), antialias: false, powerPreference: 'high-performance' }); }
-catch { fallback(); throw new Error('WebGL is not available'); }
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, .3, 900);
-const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
-const composer = new EffectComposer(renderer, target);
-const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .42, .6, .9);
-composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new OutputPass());
-
-let W = 1, H = 1, tall = false, quality = 2;
+const coarse = matchMedia('(pointer: coarse)').matches;
+let renderer = null, W = 1, H = 1, tall = false, quality = 2, drops = 0, broken = false;
 const pixelMats = [];
+
+function makeRenderer() {
+  const canvas = $('stage');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: quality > 0, powerPreference: quality > 0 ? 'high-performance' : 'default' });
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); rescue(); });
+}
+// If the graphics chip drops us, swap in a fresh canvas with lighter settings and keep flying.
+function rescue() {
+  if (broken) return; broken = true; drops++; quality = Math.max(0, quality - 1);
+  const old = $('stage'), fresh = old.cloneNode(false); fresh.removeAttribute('style'); fresh.removeAttribute('width'); fresh.removeAttribute('height');
+  try { renderer.dispose(); } catch { /* it is already gone */ }
+  old.replaceWith(fresh);
+  if (drops > 4) { giveUp(); return; }
+  setTimeout(() => { try { makeRenderer(); resize(); broken = false; } catch { broken = false; if (drops > 3) giveUp(); else rescue(); } }, 250 * drops);
+}
+function giveUp() { broken = true; score.mute(true); fallback(); }
+function draw() {
+  if (broken) return;
+  if (renderer.getContext().isContextLost()) { rescue(); return; }
+  renderer.render(scene, camera);
+}
+try { makeRenderer(); } catch { fallback(); throw new Error('WebGL is not available'); }
+
 function resize(w = innerWidth, h = innerHeight, dprForced) {
   W = Math.max(w, 1); H = Math.max(h, 1);
-  const cap = [1, 1.25, matchMedia('(pointer: coarse)').matches ? 1.75 : 2][quality];
-  const dpr = dprForced || Math.min(devicePixelRatio || 1, cap);
-  renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); composer.setPixelRatio(dpr); composer.setSize(W, H);
-  bloom.setSize(W * dpr / 2, H * dpr / 2); bloom.enabled = quality > 0;
+  const dpr = dprForced || Math.min(devicePixelRatio || 1, [1, 1.25, coarse ? 1.6 : 1.75][quality]);
+  renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
   camera.aspect = W / H; camera.updateProjectionMatrix();
   pixelMats.forEach(m => { m.uniforms.uPx.value = H * dpr / 900; });
 }
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { resize(); placeName(); }, 120); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!broken) resize(); placeName(); }, 120); });
 
 /* ---------- the world ---------- */
 const add = (o, order) => { o.frustumCulled = false; if (order) o.renderOrder = order; scene.add(o); return o; };
@@ -68,10 +78,11 @@ const cloudGeo = new THREE.PlaneGeometry(CELL * 150, CELL * 150, 150, 150).rotat
 const clouds = add(new THREE.Mesh(cloudGeo, S.cloudMaterial())); clouds.position.y = 0; cloudGeo.translate(0, CLOUD_Y, 0);
 
 // Path: twelve gates, then the long approach to 2027.
-const GAP = 100, FIRST = -78, gates = [], gateGeo = M.gateGeometry(), veilGeo = M.veilGeometry();
+const GAP = 100, FIRST = -78, gates = [], gateGeo = M.gateGeometry(), veilGeo = M.veilGeometry(), haloGeo = new THREE.PlaneGeometry(60, 66);
 for (let i = 0; i < 13; i++) {
-  const g = new THREE.Group(), mat = S.stoneMaterial({ lit: .45 }), veil = S.veilMaterial();
-  g.add(new THREE.Mesh(gateGeo, mat), new THREE.Mesh(veilGeo, veil)); scene.add(g);
+  const g = new THREE.Group(), mat = S.stoneMaterial({ lit: .45 }), veil = S.veilMaterial(), halo = new THREE.Mesh(haloGeo, S.haloMaterial());
+  halo.position.z = -1.6; halo.material.uniforms.uLit = mat.uniforms.uLit;
+  g.add(new THREE.Mesh(gateGeo, mat), new THREE.Mesh(veilGeo, veil), halo); scene.add(g);
   gates.push({ g, mat, veil, lit: false, done: false, open: 0 });
 }
 const door = gates.pop();                         // the 13th belongs to YNF
@@ -186,7 +197,7 @@ function reset() {
 /* ---------- steering ---------- */
 const keys = new Set(), drag = { id: null, x: 0, y: 0 };
 const LOW = -3, TOP = 9.5;
-$('stage').addEventListener('pointerdown', e => { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; if (e.pointerType !== 'mouse') $('stage').setPointerCapture(e.pointerId); });
+$('view').addEventListener('pointerdown', e => { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; if (e.pointerType !== 'mouse') $('view').setPointerCapture(e.pointerId); });
 addEventListener('pointermove', e => {
   if (st.mode !== 'fly') return;
   if (e.pointerType === 'mouse') { st.tx = clamp((e.clientX / innerWidth * 2 - 1) * st.rx * 1.7, -st.rx * 1.3, st.rx * 1.3); st.ty = lerp(TOP, LOW, clamp(e.clientY / innerHeight * 1.5 - .25, 0, 1)); return; }
@@ -267,7 +278,7 @@ function update(dt) {
   const prog = clamp(st.z / END, 0, 1); st.dawn = done ? damp(st.dawn, 1, .9, dt) : .62 * prog ** 1.25;
   S.shared.uDawn.value = st.dawn; S.shared.uSun.value.set(tall ? .02 : .06, lerp(-.1, .085, smoothstep(st.dawn, .3, 1)), -1).normalize();
   S.shared.uKite.value.set(st.x, st.y, st.z);
-  bloom.strength = lerp(.42, .14, smoothstep(st.dawn, .5, 1)); gold.uniforms.uFog.value = 1.5 + prog * 1.2;
+  gold.uniforms.uFog.value = 1.5 + prog * 1.2;
 
   // gates
   let lampZ = null;
@@ -336,8 +347,9 @@ let last = 0, slow = 0, seen = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000; last = now; if (raw > 1) return;
-  update(Math.min(raw, .05)); composer.render();
-  if (++seen > 40 && raw > 0) { slow = lerp(slow, raw, .04); if (slow > 1 / 38 && quality > 0) { quality--; slow = 0; seen = 0; resize(); } }
+  if (broken) return;                             // hold the world still while we recover
+  update(Math.min(raw, .05)); draw();
+  if (++seen > 40 && raw > 0) { slow = lerp(slow, raw, .04); if (slow > 1 / 38 && quality > 0 && !broken) { quality--; slow = 0; seen = 0; resize(); } }
 }
 
 /* ---------- the journey ---------- */
@@ -387,7 +399,7 @@ document.addEventListener('visibilitychange', () => score.sleep(document.hidden)
 // A story-sized picture of their own sky.
 async function picture() {
   const w = 1080, h = 1920, wasDoor = door.g.visible, keep = [W, H]; door.g.visible = false; camera.clearViewOffset(); lens.shift = 0; resize(w / 2, h / 2, 2); const wasTall = tall; placeName();
-  const py = namePts.position.y; namePts.position.y = st.y + 24; bursts.visible = false; composer.render(); bursts.visible = true;
+  const py = namePts.position.y; namePts.position.y = st.y + 24; bursts.visible = false; draw(); bursts.visible = true;
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(renderer.domElement, 0, 0, w, h);
   door.g.visible = wasDoor; tall = wasTall; namePts.position.y = py; resize(...keep); placeName();
   x.textAlign = 'center'; x.fillStyle = '#fff1d6'; x.shadowColor = 'rgba(4,26,38,.6)'; x.shadowBlur = 30; x.font = '112px "Rozha One", serif'; x.fillText('Happy New Year', w / 2, 250); x.font = '64px "Rozha One", serif'; x.fillText('2027', w / 2, 340);
@@ -413,4 +425,4 @@ Promise.race([Promise.all([document.fonts.load('40px "Rozha One"', player || 'A'
 requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
 
 // Lets tests fast-forward without waiting on real time.
-window.kite = { st, gates, update, picture, render: () => composer.render(), setQuality: n => { quality = n; resize(); } };
+window.kite = { st, gates, update, picture, render: draw, setQuality: n => { quality = n; resize(); } };
