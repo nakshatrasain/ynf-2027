@@ -24,6 +24,10 @@ In the repository: Settings, Pages, Deploy from a branch, `main`, `/ (root)`. Th
 
 To run it on a computer: `python3 -m http.server` in this folder, then open `http://localhost:8000/#Rahul`.
 
+## How it is drawn
+
+`js/paint.js` draws everything on an ordinary 2D canvas with real perspective, using pictures in `art/` that were rendered from 3D models. There is deliberately no WebGL: in-app browsers and some computers drop it mid-game. The 3D models and the earlier WebGL version are in the git history (commit `8115e33`).
+
 ## Made with
 
-[three.js](https://threejs.org) (MIT), Rozha One and Mukta (Open Font License), all bundled here. The music is generated live in Raag Bhupali and follows how you fly.
+[three.js](https://threejs.org) for the maths (MIT), Rozha One and Mukta (Open Font License), all bundled here. The music is generated live in Raag Bhupali and follows how you fly.
