@@ -3,6 +3,8 @@ export const CONFIG = {
   // Where the 13th gate leads.
   website: 'https://www.yournextfilter.com',
   websiteLabel: 'yournextfilter.com',
+  // The line above the website button.
+  news: 'Our new website is now live. Check it out!',
 
   // Used for share links only when the page is previewed somewhere other than its real home.
   publicUrl: 'https://nakshatrasain.github.io/ynf-2027/',

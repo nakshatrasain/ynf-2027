@@ -13,8 +13,8 @@
 <meta property="og:image" content="https://nakshatrasain.github.io/ynf-2027/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 31 16 16 31 1 16z' fill='%23ff5a36'/%3E%3Cpath d='M16 8 24 16 16 24 8 16z' fill='%23ffc24d'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/game.css?v=3">
+<link rel="stylesheet" href="css/tokens.css?v=4">
+<link rel="stylesheet" href="css/game.css?v=4">
 <script type="importmap">{"imports":{"three":"./vendor/three.core.min.js"}}</script>
 </head>
 <body>
@@ -66,7 +66,7 @@
       <h2 id="letter-title"></h2>
       <p id="note"></p>
       <p class="sign" id="sign"></p>
-      <p class="fine">Twelve gates were yours. The thirteenth is ours, and everything we have made is behind it.</p>
+      <p class="news" id="news"></p>
       <div class="row">
         <a class="btn main" id="site" href="https://www.yournextfilter.com" target="_blank" rel="noopener">Enter the 13th gate</a>
         <button class="btn" id="to-share" type="button">Wish someone</button>
@@ -96,10 +96,11 @@
   <section class="layer sheet" id="look"><button class="btn" id="unhide" type="button" style="background:var(--glass)">Show my message</button></section>
 </main>
 
+<button id="speed" type="button" aria-pressed="false" aria-label="Fly at double speed">2x</button>
 <button id="sound" type="button" aria-pressed="false" aria-label="Mute sound">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z"/><path class="wave" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg>
 </button>
 <p class="sr" id="say" aria-live="polite"></p>
-<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="js/main.js?v=4"></script>
 </body>
 </html>

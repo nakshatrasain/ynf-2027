@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Painter, PAPER, DIGITS } from './paint.js';
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=4';
 import { readLink, makeLink, baseUrl, whatsapp, copyText, clean, LIMITS } from './link.js';
 import { Score } from './audio.js';
 
@@ -95,7 +95,7 @@ const LOW = -3, TOP = 9.5;
 $('view').addEventListener('pointerdown', e => { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; if (e.pointerType !== 'mouse') $('view').setPointerCapture(e.pointerId); });
 addEventListener('pointermove', e => {
   if (st.mode !== 'fly') return;
-  if (e.pointerType === 'mouse') { st.tx = clamp((e.clientX / innerWidth * 2 - 1) * st.rx * 1.7, -st.rx * 1.3, st.rx * 1.3); st.ty = lerp(TOP, LOW, clamp(e.clientY / innerHeight * 1.5 - .25, 0, 1)); return; }
+  if (e.pointerType === 'mouse') { if (e.target.closest?.('button')) return; st.tx = clamp((e.clientX / innerWidth * 2 - 1) * st.rx * 1.7, -st.rx * 1.3, st.rx * 1.3); st.ty = lerp(TOP, LOW, clamp(e.clientY / innerHeight * 1.5 - .25, 0, 1)); return; }
   if (e.pointerId !== drag.id) return;
   const k = st.rx * 3.4 / Math.min(innerWidth, 520); st.tx = clamp(st.tx + (e.clientX - drag.x) * k, -st.rx * 1.3, st.rx * 1.3); st.ty = clamp(st.ty - (e.clientY - drag.y) * k * .8, LOW, TOP); drag.x = e.clientX; drag.y = e.clientY;
 });
@@ -214,11 +214,13 @@ function update(dt) {
 }
 
 /* ---------- loop, with sharpness that adapts to the device ---------- */
-let last = 0, slow = 0, seen = 0;
+let last = 0, slow = 0, seen = 0, fast = false;
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000; last = now; if (raw > 1) return;
-  update(Math.min(raw, .05)); draw();
+  // 2x takes two normal steps, so steering and gates behave exactly the same. It ends with the journey.
+  const dt = Math.min(raw, .05); update(dt); if (fast && (st.mode === 'fly' || st.mode === 'cross')) update(dt);
+  if (document.body.dataset.mode !== st.mode) document.body.dataset.mode = st.mode; draw();
   if (++seen > 40 && raw > 0) { slow = lerp(slow, raw, .04); if (slow > 1 / 36 && paint.scale > .75) { paint.scale = Math.min(paint.scale, devicePixelRatio || 1) - .25; slow = 0; seen = 0; resize(); } }
 }
 
@@ -263,6 +265,8 @@ $('to').addEventListener('input', link); $('msg').addEventListener('input', link
 $('wa').addEventListener('click', e => { if (!$('out').value) { e.preventDefault(); $('to').focus(); } });
 $('copy').addEventListener('click', async () => { $('copy').textContent = await copyText($('out').value, $('out')) ? 'Copied' : 'Selected, now copy'; });
 
+$('news').textContent = CONFIG.news;
+$('speed').addEventListener('click', () => { fast = !fast; $('speed').setAttribute('aria-pressed', fast); document.body.classList.toggle('fast', fast); });
 $('sound').addEventListener('click', () => { const m = $('sound').getAttribute('aria-pressed') !== 'true'; $('sound').setAttribute('aria-pressed', m); $('sound').setAttribute('aria-label', m ? 'Turn sound on' : 'Mute sound'); score.mute(m); });
 document.addEventListener('visibilitychange', () => score.sleep(document.hidden));
 

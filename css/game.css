@@ -46,7 +46,7 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .panel .row{margin-top:var(--s4)}
 .panel .field{margin-top:var(--s3)}
 .panel .sign{color:var(--accent);font-weight:600}
-.panel .fine{font-size:var(--t-s);color:var(--muted)}
+.panel .news{margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--line);font-weight:600;text-wrap:balance}
 .panel .btn{flex:1 1 180px}
 .panel .links{margin-top:var(--s2);justify-content:center}
 #note{font-size:19px;line-height:1.45;overflow-wrap:anywhere}
@@ -54,6 +54,11 @@ input,textarea{user-select:text;-webkit-user-select:text}
 #sound{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + var(--s3));right:max(var(--s3),env(safe-area-inset-right,0px));width:44px;height:44px;display:grid;place-items:center;color:var(--text);background:none;border:0;border-radius:var(--r-full);cursor:pointer}
 #sound svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #sound[aria-pressed=true] .wave{display:none}#sound[aria-pressed=false] .off{display:none}
+/* 2x sits opposite the sound button, and only while there is a journey to speed up */
+#speed{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + var(--s3));left:max(var(--s3),env(safe-area-inset-left,0px));min-width:52px;height:44px;padding:0 var(--s3);font:600 var(--t-m)/1 var(--body);color:var(--text);background:var(--glass);border:1px solid var(--line);border-radius:var(--r-full);cursor:pointer;transition:opacity var(--base),background var(--fast)}
+#speed[aria-pressed=true]{color:var(--on-accent);background:var(--accent);border-color:var(--accent)}
+body:not([data-mode=intro],[data-mode=fly],[data-mode=cross]) #speed{opacity:0;visibility:hidden}
+.fast #month.show{animation-duration:1.9s}
 #flash{position:fixed;inset:0;pointer-events:none;background:#ffe9bd;opacity:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(min-width:700px) and (orientation:landscape){
@@ -63,5 +68,8 @@ input,textarea{user-select:text;-webkit-user-select:text}
 @media(max-height:560px) and (min-width:700px){
   .layer h1{font-size:34px}#intro .sub{margin-top:var(--s1)}#intro .head{padding-top:0}#intro .sub{max-width:none}
   .panel{padding:var(--s4)}
+}
+@media(max-height:700px) and (max-width:699px){
+  .panel{max-height:76svh;padding:var(--s4)}.panel .row,.panel .news{margin-top:var(--s3)}.panel .news{padding-top:var(--s3)}.panel .btn{min-height:48px;flex-basis:auto;padding:0 var(--s2);white-space:nowrap}.panel .links{margin-top:0}#note{font-size:var(--t-m)}
 }
 @media(prefers-reduced-motion:reduce){.layer,.panel{transition-duration:1ms}#clock.beat{animation:none}}

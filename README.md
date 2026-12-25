@@ -16,7 +16,7 @@ You never have to write these by hand. Open **`make.html`**, paste a list of nam
 
 ## Change the words
 
-`js/config.js` holds the website address, the default wish, the signature and the twelve month lines.
+`js/config.js` holds the website address, the line about the new website, the default wish, the signature and the twelve month lines.
 
 ## Put it online
 
